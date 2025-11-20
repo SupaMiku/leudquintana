@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout - National Book Store</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='cart.css') }}">
+</head>
+<body>
+  <header>
+    <h1 class="logo">National <span>Book Store</span></h1>
+    <nav>
+      <a href="/">Home</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Checkout</h2>
+
+    {% if items and items|length > 0 %}
+      <section class="cart-container">
+        {% for item in items %}
+          <div class="cart-item">
+            <img src="{{ url_for('static', filename=item.book.image) }}" alt="{{ item.book.title }}">
+            <div class="details">
+              <h3>{{ item.book.title }}</h3>
+              <p>Qty: {{ item.qty }}</p>
+              <p>Price: ₱{{ '%.2f'|format(item.book.price) }}</p>
+            </div>
+          </div>
+        {% endfor %}
+      </section>
+
+      <div class="cart-summary">
+        <h3>Total: ₱{{ '%.2f'|format(total) }}</h3>
+        <p>This is a demo checkout page — no payment will be processed.</p>
+        <form method="POST" action="{{ url_for('checkout') }}">
+          <label for="name">Name</label><br>
+          <input id="name" name="name" type="text" placeholder="Full name"><br><br>
+          <label for="address">Address</label><br>
+          <textarea id="address" name="address" placeholder="Shipping address"></textarea><br><br>
+          <button class="checkout-btn" type="submit">Place Order</button>
+          <a class="continue-btn" href="/" style="display:inline-block;margin-left:12px;padding:8px 12px;background:#eee;border-radius:4px;text-decoration:none;color:#333;">Continue Shopping</a>
+        </form>
+      </div>
+    {% else %}
+      <p>Your cart is empty. <a href="/">Continue shopping</a></p>
+    {% endif %}
+  </main>
+</body>
+</html>

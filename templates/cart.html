@@ -46,9 +46,15 @@
       <h3>Total: ₱{{ '%.2f'|format(total) }}</h3>
       <form method="GET" action="{{ url_for('checkout') }}" style="display:inline-block;">
         <button class="checkout-btn" type="submit">Checkout</button>
-      </form>
-      <form method="POST" action="{{ url_for('clear_cart') }}" style="display:inline-block; margin-left:8px;">
-        <button class="clear-btn" type="submit">Clear Cart</button>
-      </form>
-    </div>
-  </main>
+      <div class="icons">
+        {% if current_user %}
+          <a href="{{ url_for('profile') }}" title="Profile">
+            <img src="{{ url_for('static', filename=(current_user.avatar if current_user and current_user.avatar else default_avatar)) }}" alt="avatar" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">
+          </a>
+        {% else %}
+          <a href="{{ url_for('login') }}">Sign in</a>
+        {% endif %}
+        <span>♥</span>
+        <!-- 🛒 ICON GOES TO CART PAGE -->
+        <span id="cart-icon" style="cursor:pointer;">🛒</span>
+      </div>

@@ -2,6 +2,7 @@ from flask import Flask, render_template, request, redirect, url_for, session, f
 from datetime import datetime
 import os
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
 from flask_sqlalchemy import SQLAlchemy
 
 app = Flask(__name__)
@@ -26,6 +27,7 @@ class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     email = db.Column(db.String(200), unique=True, nullable=False)
     password = db.Column(db.String(200), nullable=False)
+    avatar = db.Column(db.String(200), nullable=True, default=None)
 
     def __repr__(self):
         return f"<User {self.email}>"
@@ -115,9 +117,99 @@ def _ensure_cart_quantity_column():
             pass
 
 
+# Inject the currently-logged-in user into all templates as `current_user`
+@app.context_processor
+def inject_current_user():
+    user = None
+    try:
+        if 'user_id' in session:
+            user = User.query.get(session['user_id'])
+    except Exception:
+        user = None
+    # detect a default avatar file in static/uploads
+    def find_default_avatar():
+        uploads = os.path.join(app.root_path, 'static', 'uploads')
+        candidates = ['default_avatar.svg', 'default_avatar.png', 'default_avatar.jpg', 'default_avatar.jpeg']
+        for c in candidates:
+            path = os.path.join(uploads, c)
+            if os.path.exists(path):
+                return f'uploads/{c}'
+        # final fallback to the svg name (might be missing)
+        return 'uploads/default_avatar.svg'
+
+    return dict(current_user=user, default_avatar=find_default_avatar())
+
+
+# Profile page: view and upload avatar
+@app.route('/profile', methods=['GET', 'POST'])
+def profile():
+    if 'user_id' not in session:
+        flash('Please sign in to access your profile.', 'info')
+        return redirect(url_for('login', next=url_for('profile')))
+    user = User.query.get(session['user_id'])
+    if request.method == 'POST':
+        # handle avatar upload
+        if 'avatar' in request.files:
+            f = request.files['avatar']
+            if f and f.filename:
+                filename = secure_filename(f.filename)
+                upload_dir = os.path.join(app.root_path, 'static', 'uploads')
+                os.makedirs(upload_dir, exist_ok=True)
+                unique = f"{int(datetime.utcnow().timestamp())}_{filename}"
+                save_path = os.path.join(upload_dir, unique)
+                f.save(save_path)
+                # store relative path inside static/
+                user.avatar = f"uploads/{unique}"
+                db.session.add(user)
+                db.session.commit()
+                flash('Profile picture updated.', 'success')
+                return redirect(url_for('profile'))
+    return render_template('profile.html', user=user)
+
+
 # Run the migration at import time so routes that reference `quantity`
 # don't fail with "no such column" errors.
 _ensure_cart_quantity_column()
+
+
+def _ensure_user_avatar_column():
+    """Ensure the `user` table has an `avatar` column. Safe to run repeatedly.
+
+    Uses a raw DB-API connection to ALTER the table if needed.
+    """
+    try:
+        conn = db.engine.raw_connection()
+    except Exception:
+        return
+    try:
+        cur = conn.cursor()
+        cur.execute("PRAGMA table_info('user')")
+        cols = [r[1] for r in cur.fetchall()]
+        if not cols:
+            return
+        if 'avatar' in cols:
+            return
+        try:
+            cur.execute("ALTER TABLE user ADD COLUMN avatar TEXT")
+            conn.commit()
+        except Exception:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+    finally:
+        try:
+            cur.close()
+        except Exception:
+            pass
+        try:
+            conn.close()
+        except Exception:
+            pass
+
+
+# Ensure user.avatar exists so queries (login/register) don't fail
+_ensure_user_avatar_column()
 
 
 
@@ -279,24 +371,7 @@ def clear_cart():
     return redirect(url_for('cart'))
 
 
-@app.route('/checkout')
-def checkout():
-    # Pre-checkout state: show a checkout mock (no persistence)
-    _ensure_cart_quantity_column()
-    items_data = []
-    if 'user_id' in session:
-        cart_items = Cart.query.filter_by(user_id=session['user_id']).all()
-        for ci in cart_items:
-            items_data.append({'book': ci.book, 'qty': 1})
-    else:
-        sess_cart = session.get('cart', [])
-        for entry in sess_cart:
-            book = Book.query.get(entry.get('book_id'))
-            if book:
-                items_data.append({'book': book, 'qty': entry.get('qty', 1)})
 
-    total = sum((it['book'].price or 0) * (it.get('qty', 1) or 1) for it in items_data)
-    return render_template('checkout.html', items=items_data, total=total)
 
 
 # Note: session->DB cart merge removed to restore pre-checkout behavior.
@@ -335,45 +410,58 @@ def register():
         return redirect(url_for('login'))
     return render_template('register.html')
 
+
 @app.route('/logout')
 def logout():
     session.pop('user_id', None)
     flash('You have been logged out.', 'info')
     return redirect(url_for('home'))
 
-# ----------- INIT DATABASE ----------- #
+@app.route('/checkout', methods=['GET', 'POST'])
+def checkout():
+    # Simple checkout: show a mock checkout form (GET) and on POST
+    # clear the cart and redirect back to home (Continue shopping behavior).
+    if request.method == 'POST':
+        # In a real app you'd persist an Order here. For now, clear the cart.
+        if 'user_id' in session:
+            _ensure_cart_quantity_column()
+            user_id = session['user_id']
+            Cart.query.filter_by(user_id=user_id).delete()
+            db.session.commit()
+        else:
+            session['cart'] = []
+        flash('Order placed (demo). Thank you! You can continue shopping.', 'success')
+        return redirect(url_for('home'))
 
+    # GET: render the checkout form
+    _ensure_cart_quantity_column()
+    items_data = []
+    if 'user_id' in session:
+        cart_items = Cart.query.filter_by(user_id=session['user_id']).all()
+        for ci in cart_items:
+            items_data.append({'book': ci.book, 'qty': ci.quantity or 1})
+    else:
+        sess_cart = session.get('cart', [])
+        for entry in sess_cart:
+            book = Book.query.get(entry.get('book_id'))
+            if book:
+                items_data.append({'book': book, 'qty': entry.get('qty', 1)})
+
+    total = sum((it['book'].price or 0) * (it.get('qty', 1) or 1) for it in items_data)
+    return render_template('checkout.html', items=items_data, total=total)
+
+
+# ----------- INIT DATABASE & RUN ---------- #
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
-        # Ensure `quantity` column exists on `cart` table; if not, add it
+        # Ensure cart schema is up-to-date
         try:
-            cols = [r[1] for r in db.engine.execute("PRAGMA table_info('cart')").fetchall()]
-            if 'quantity' not in cols:
-                try:
-                    db.engine.execute("ALTER TABLE cart ADD COLUMN quantity INTEGER DEFAULT 1")
-                except Exception:
-                    # Some DBs may not support ALTER in this env; ignore and continue
-                    pass
-
-                # Consolidate old multiple-rows-per-item into single row with summed quantity
-                try:
-                    agg = list(db.engine.execute("SELECT user_id, book_id, COUNT(*) as cnt FROM cart GROUP BY user_id, book_id"))
-                    # remove all existing rows then insert aggregated rows
-                    db.engine.execute("DELETE FROM cart")
-                    for row in agg:
-                        user_id = row[0]
-                        book_id = row[1]
-                        cnt = row[2]
-                        db.engine.execute("INSERT INTO cart (user_id, book_id, quantity) VALUES (?, ?, ?)", (user_id, book_id, cnt))
-                except Exception:
-                    # If consolidation fails, leave whatever is there.
-                    pass
+            _ensure_cart_quantity_column()
         except Exception:
-            # If PRAGMA fails (no cart table yet), ignore
             pass
-        # Add example books once
-        # Ensure sample books exist (add any missing by title)
+
+        # Seed sample books if missing
         sample_titles = {
             # Home / Featured
             "Programming Languages": (9995.00, "Home", "programming languages.jpg"),
@@ -392,13 +480,11 @@ if __name__ == '__main__':
             "Attack on Titan": (799.00, "Manga", "Attack_on_Titan.webp"),
             "Neon Genisis Evangelion": (799.00, "Manga", "neon genisis evangelion.jpg")
         }
-        # Add missing or update existing book image filenames to match static files
         for title, (price, category, image) in sample_titles.items():
             book = Book.query.filter_by(title=title).first()
             if not book:
                 db.session.add(Book(title=title, price=price, category=category, image=image))
             else:
-                # update category/price/image if different
                 updated = False
                 if book.category != category:
                     book.category = category

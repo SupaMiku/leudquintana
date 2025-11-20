@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your Profile - National Book Store</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <h1 class="logo">National <span>Book Store</span></h1>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/cart">Cart</a>
+      <a href="/logout">Logout</a>
+    </nav>
+  </header>
+
+  <main style="max-width:720px;margin:24px auto;">
+    <h2>Your Profile</h2>
+    <div style="display:flex;align-items:center;gap:18px;">
+      <div>
+        <img src="{{ url_for('static', filename=(user.avatar if user and user.avatar else default_avatar)) }}" alt="avatar" style="width:120px;height:120px;border-radius:50%;object-fit:cover;">
+      </div>
+      <div>
+        <p><strong>Email:</strong> {{ user.email }}</p>
+        <p style="color:#666; font-size:0.95rem;">Profile picture uploads are disabled.</p>
+      </div>
+    </div>
+    <p style="margin-top:18px;"><a href="/">Continue shopping</a></p>
+  </main>
+</body>
+</html>

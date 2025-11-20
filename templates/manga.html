@@ -15,7 +15,13 @@
         <button>🔍</button>
       </div>
       <div class="icons">
-        <span>👤</span>
+        {% if current_user %}
+          <a href="{{ url_for('profile') }}" title="Profile">
+            <img src="{{ url_for('static', filename=(current_user.avatar if current_user and current_user.avatar else default_avatar)) }}" alt="avatar" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">
+          </a>
+        {% else %}
+          <a href="{{ url_for('login') }}">Sign in</a>
+        {% endif %}
         <span>♥</span>
         <a id="cart-icon" href="{{ url_for('cart') }}" style="text-decoration:none;">🛒</a>
       </div>

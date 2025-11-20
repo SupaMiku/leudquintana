@@ -8,7 +8,16 @@
 <body>
   <header>
     <h1 class="logo">National <span>Book Store</span></h1>
-    <nav><a href="/">Home</a> | <a href="/cart">Cart</a></nav>
+    <nav>
+      <a href="/">Home</a> | <a href="/cart">Cart</a>
+        {% if current_user %}
+        <a href="{{ url_for('profile') }}" style="margin-left:12px;">
+          <img src="{{ url_for('static', filename=(current_user.avatar if current_user and current_user.avatar else default_avatar)) }}" alt="avatar" style="width:28px;height:28px;border-radius:50%;vertical-align:middle;">
+        </a>
+      {% else %}
+        <a href="{{ url_for('login') }}" style="margin-left:12px;">Sign in</a>
+      {% endif %}
+    </nav>
   </header>
   <main style="padding:24px; max-width:900px; margin:0 auto;">
     <div class="product">
