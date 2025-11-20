@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manga | National Bookstore</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <h1 class="logo">National <span>Book Store</span></h1>
+      <div class="search">
+        <input type="text" placeholder="Search our catalog...">
+        <button>🔍</button>
+      </div>
+      <div class="icons">
+        <span>👤</span>
+        <span>♥</span>
+        <a id="cart-icon" href="{{ url_for('cart') }}" style="text-decoration:none;">🛒</a>
+      </div>
+    </div>
+    <nav>
+      <a href="/newarrivals">New Arrivals</a>
+      <a href="/">Home</a>
+      <a href="/manga" class="active">Manga</a>
+      <a href="/login">Sign in</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="sort-bar">
+      <p>Showing {{ books|length }} {{ 'item' if books|length == 1 else 'items' }}.</p>
+      <label>Sort by:
+        <select>
+          <option>New products first</option>
+          <option>Price: Low to High</option>
+          <option>Price: High to Low</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="book-grid">
+      {% for book in books %}
+      <div class="book">
+        <a href="{{ url_for('book_detail', book_id=book.id) }}" class="book-link">
+          <div class="quick-overlay">Quick View</div>
+          <img src="{{ url_for('static', filename=book.image) }}" alt="{{ book.title }}">
+        </a>
+        <h3><a href="{{ url_for('book_detail', book_id=book.id) }}">{{ book.title }}</a></h3>
+        <p>₱{{ '%.2f'|format(book.price) }}</p>
+        <form method="POST" action="{{ url_for('add_to_cart_by_title') }}">
+          <input type="hidden" name="title" value="{{ book.title }}">
+          <button type="submit">Add to Cart</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+  </main>
+
+  <footer>
+    <p>© 2025 National Bookstore | For school project use only</p>
+  </footer>
+
+</body>
+</html>

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>{{ book.title }} — National Bookstore</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <h1 class="logo">National <span>Book Store</span></h1>
+    <nav><a href="/">Home</a> | <a href="/cart">Cart</a></nav>
+  </header>
+  <main style="padding:24px; max-width:900px; margin:0 auto;">
+    <div class="product">
+      <img src="{{ url_for('static', filename=book.image) }}" alt="{{ book.title }}" style="max-width:220px;">
+      <h2>{{ book.title }}</h2>
+      <p class="price">₱{{ '%.2f'|format(book.price) }}</p>
+      <form action="{{ url_for('add_to_cart', book_id=book.id) }}" method="get">
+        <button type="submit">Add to cart</button>
+      </form>
+    </div>
+  </main>
+</body>
+</html>

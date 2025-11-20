@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your Cart - National Book Store</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='cart.css') }}">
+</head>
+<body>
+  <header>
+    <h1 class="logo">National <span>Book Store</span></h1>
+    <nav>
+      <a href="/">Home</a>
+      
+    </nav>
+  </header>
+
+  <main>
+    <h2>Your Shopping Cart</h2>
+
+    <section class="cart-container">
+      {% if items and items|length > 0 %}
+        {% for item in items %}
+            <div class="cart-item">
+              <img src="{{ url_for('static', filename=item.book.image) }}" alt="{{ item.book.title }}">
+              <div class="details">
+                <h3>{{ item.book.title }}</h3>
+                <p>₱{{ '%.2f'|format(item.book.price) }}</p>
+                <form method="POST" action="{{ url_for('update_cart', book_id=item.book.id) }}" style="display:inline-block; margin-top:8px;">
+                  <label for="qty-{{ item.book.id }}">Qty:</label>
+                  <input id="qty-{{ item.book.id }}" type="number" name="qty" value="{{ item.qty }}" min="0" style="width:60px;">
+                  <button type="submit">Update</button>
+                </form>
+                <form method="POST" action="{{ url_for('remove_from_cart', book_id=item.book.id) }}" style="display:inline-block; margin-left:8px;">
+                  <button type="submit">Remove</button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+      {% else %}
+        <p>Your cart is empty.</p>
+      {% endif %}
+    </section>
+
+    <div class="cart-summary">
+      <h3>Total: ₱{{ '%.2f'|format(total) }}</h3>
+      <form method="GET" action="{{ url_for('checkout') }}" style="display:inline-block;">
+        <button class="checkout-btn" type="submit">Checkout</button>
+      </form>
+      <form method="POST" action="{{ url_for('clear_cart') }}" style="display:inline-block; margin-left:8px;">
+        <button class="clear-btn" type="submit">Clear Cart</button>
+      </form>
+    </div>
+  </main>

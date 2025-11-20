@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>National Bookstore</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <h1 class="logo">National <span>Book Store</span></h1>
+      <div class="search">
+        <input type="text" placeholder="Search our catalog...">
+        <button>🔍</button>
+      </div>
+      <div class="icons">
+        <span>👤</span>
+        <span>♥</span>
+        <!-- 🛒 ICON GOES TO CART PAGE -->
+        <span id="cart-icon" style="cursor:pointer;">🛒</span>
+      </div>
+    </div>
+    <nav>
+      <a href="newarrivals.html">New Arrivals</a>
+      <a href="#">Home</a>
+      <a href="manga.html">Manga</a>
+      <a href="login.html">Sign in</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Featured Books</h2>
+    <div class="book-grid">
+      <div class="book">
+        <img src="programming languages.jpg" alt="Programming Languages">
+        <h3>Programming Languages: Principles and Practice</h3>
+        <p>₱9,995.00</p>
+        <button onclick="addToCart('Programming Languages: Principles and Practice', 9995, 'programming languages.jpg')">Add to Cart</button>
+      </div>
+      <div class="book">
+        <img src="general pyschology.jpg" alt="General Psychology">
+        <h3>General Psychology by Aparna Raghvan</h3>
+        <p>₱9,995.00</p>
+        <button onclick="addToCart('General Psychology by Aparna Raghvan', 9995, 'general pyschology.jpg')">Add to Cart</button>
+      </div>
+      <div class="book">
+        <img src="community health nursing.jpg" alt="Community Health Nursing">
+        <h3>Community Health Nursing</h3>
+        <p>₱9,995.00</p>
+        <button onclick="addToCart('Community Health Nursing', 9995, 'community health nursing.jpg')">Add to Cart</button>
+      </div>
+      <div class="book">
+        <img src="principles of marketing.jpg" alt="Principles of Marketing">
+        <h3>Principles of Marketing</h3>
+        <p>₱9,995.00</p>
+        <button onclick="addToCart('Principles of Marketing', 9995, 'principles of marketing.jpg')">Add to Cart</button>
+      </div>
+      <div class="book">
+        <img src="knowledge management.jpg" alt="Knowledge Management">
+        <h3>Knowledge Management</h3>
+        <p>₱9,995.00</p>
+        <button onclick="addToCart('Knowledge Management', 9995, 'knowledge management.jpg')">Add to Cart</button>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>© 2025 National Bookstore | For school project use only</p>
+  </footer>
+
+  <script>
+    // When 🛒 icon is clicked → go to cart page
+    document.getElementById("cart-icon").addEventListener("click", () => {
+      window.location.href = "cart.html";
+    });
+
+    // Add book to cart and save in localStorage
+    function addToCart(name, price, image) {
+      let cart = JSON.parse(localStorage.getItem("cart")) || [];
+      const existing = cart.find(item => item.name === name);
+      
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ name, price, image, qty: 1 });
+      }
+
+      localStorage.setItem("cart", JSON.stringify(cart));
+      alert(`${name} has been added to your cart!`);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>National Bookstore</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <h1 class="logo">National <span>Book Store</span></h1>
+      <div class="search">
+        <input type="text" placeholder="Search our catalog...">
+        <button>🔍</button>
+      </div>
+      <div class="icons">
+        <span>👤</span>
+        <span>♥</span>
+        <!-- 🛒 ICON GOES TO CART PAGE -->
+        <span id="cart-icon" style="cursor:pointer;">🛒</span>
+      </div>
+    </div>
+    <nav>
+      <a href="/newarrivals">New Arrivals</a>
+      <a href="/">Home</a>
+      <a href="/manga">Manga</a>
+      <a href="/login">Sign in</a>
+    </nav>
+  </header>
+
+  <main>
+    
+    <h2>Featured Books</h2>
+    <div class="book-grid">
+      {% for book in books %}
+      <div class="book">
+        <a href="{{ url_for('book_detail', book_id=book.id) }}" class="book-link">
+          <div class="quick-overlay">Quick View</div>
+          <img src="{{ url_for('static', filename=book.image) }}" alt="{{ book.title }}">
+        </a>
+        <h3><a href="{{ url_for('book_detail', book_id=book.id) }}">{{ book.title }}</a></h3>
+        <p>₱{{ '%.2f'|format(book.price) }}</p>
+        <form method="POST" action="{{ url_for('add_to_cart_by_title') }}">
+          <input type="hidden" name="title" value="{{ book.title }}">
+          <button type="submit">Add to Cart</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+  </main>
+
+  <footer>
+    <p>© 2025 National Bookstore | For school project use only</p>
+  <script>
+    // When 🛒 icon is clicked → go to cart page
+    document.getElementById("cart-icon").addEventListener("click", () => {
+      window.location.href = "/cart";
+    });
+  </script>
+    }
+  </script>
+</body>
+</html>
